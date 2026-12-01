@@ -1,5 +1,5 @@
 - name: Base configuration
-  hosts: all
+  hosts: all:!proxmox
   become: true
   roles:
     - common
@@ -10,3 +10,17 @@
   become: true
   roles:
     - k8s_prereqs
+
+- name: Zabbix Server
+  hosts: monitoring
+  become: true
+  roles:
+    - role: zabbix_server
+      tags: zabbix_server
+
+- name: Zabbix agent
+  hosts: all
+  become: true
+  roles:
+    - role: zabbix_agent
+      tags: zabbix_agent

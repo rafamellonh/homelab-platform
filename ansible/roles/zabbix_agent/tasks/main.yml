@@ -1,0 +1,54 @@
+- name: Install Zabbix repository
+  ansible.builtin.apt:
+    deb: "{{ zabbix_agent_repo_url }}/zabbix-release_latest+{{ zabbix_agent_os }}{{ zabbix_agent_os_version }}_all.deb"
+
+- name: Install Zabbix agent 2
+  ansible.builtin.apt:
+    name: zabbix-agent2
+    update_cache: true
+
+- name: Configure zabbix agent 2
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    regexp: "^#?\\s*{{ item.key }}="
+    line: "{{ item.key }}={{ item.value }}"
+  loop:
+    - { key: Server, value: "{{ zabbix_agent_server }} " }
+    - { key: ServerActive, value: "{{ zabbix_agent_server }} " }
+    - { key: Hostname, value: "{{ inventory_hostname }} " }
+    - { key: HostMetadata, value: "{{ zabbix_agent_host_metadata }} " }
+  notify: Restart zabbix-agent2
+
+- name: Enable and start zabbix agent 2
+  ansible.builtin.service:
+    name: zabbix-agent2
+    state: started
+    enabled: true
+
+- name: Install SMART tools
+  ansible.builtin.apt:
+    name:
+      - smartmontools
+      - sudo
+  when: zabbix_agent_smart
+
+- name: Allow zabbix agent to run smartctl
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/zabbix-smartctl
+    content: "zabbix ALL=(ALL) NOPASSWD: /usr/sbin/smartctl\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+  when: zabbix_agent_smart
+
+- name: Add CPU temperature user parameter
+  ansible.builtin.copy:
+    dest: /etc/zabbix/zabbix_agent2.d/cpu-temperature.conf
+    content: |
+      UserParameter=cpu.temperature,for z in /sys/class/thermal/thermal_zone*; do [ "$(cat $z/type)" = x86_pkg_temp ] && awk '{print $1/1000}' $z/temp; done
+    owner: root
+    group: root
+    mode: "0644"
+  when: zabbix_agent_cpu_temperature
+  notify: Restart zabbix-agent2

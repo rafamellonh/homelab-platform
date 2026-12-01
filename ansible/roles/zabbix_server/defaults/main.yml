@@ -1,0 +1,7 @@
+zabbix_server_version: "8.0"
+zabbix_server_db_name: zabbix
+zabbix_server_db_user: zabbix
+zabbix_server_name: zabbix.rafaelmellonh.com.br
+zabbix_server_repo_url: "https://repo.zabbix.com/zabbix/{{ zabbix_server_version }}/release/ubuntu/pool/main/z/zabbix-release"
+zabbix_server_db_password: "{{ vault_zabbix_db_password }}"
+zabbix_server_frontend_name: homelab-platform

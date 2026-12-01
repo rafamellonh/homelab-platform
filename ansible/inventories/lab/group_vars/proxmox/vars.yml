@@ -1,0 +1,3 @@
+ansible_user: root
+zabbix_agent_smart: true
+zabbix_agent_cpu_temperature: true

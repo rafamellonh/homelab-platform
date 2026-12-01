@@ -1,0 +1,98 @@
+- name: Install zabbix repo
+  ansible.builtin.apt:
+    deb: "{{ zabbix_server_repo_url }}/zabbix-release_latest+ubuntu{{ ansible_facts['distribution_version'] }}_all.deb"
+
+- name: Install Zabbix server, frontend and postgresql
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - zabbix-server-pgsql
+      - zabbix-frontend-php
+      - php8.3-pgsql
+      - zabbix-nginx-conf
+      - zabbix-sql-scripts
+      - python3-psycopg2
+      - acl
+      - zabbix-get
+    update_cache: true
+
+- name: Create zabbix database user
+  community.postgresql.postgresql_user:
+    name: "{{ zabbix_server_db_user }}"
+    password: "{{ zabbix_server_db_password }}"
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: Create zabbix database
+  community.postgresql.postgresql_db:
+    name: "{{ zabbix_server_db_name }}"
+    owner: "{{ zabbix_server_db_user }}"
+  become: true
+  become_user: postgres
+
+- name: Check if zabbix schema is imported
+  ansible.builtin.command: psql -d {{ zabbix_server_db_name }} -tAc "SELECT to_regclass('public.users')"
+  become: true
+  become_user: postgres
+  register: zabbix_server_schema
+  changed_when: false
+
+- name: Import Zabbix schema
+  ansible.builtin.shell: |
+    set -o pipefail
+    zcat /usr/share/zabbix/sql-scripts/postgresql/server.sql.gz | psql -q -d {{ zabbix_server_db_name }}
+  args:
+    executable: /bin/bash
+  become: true
+  become_user: zabbix
+  when: zabbix_server_schema.stdout == ""
+  changed_when: true
+
+- name: Configure zabbix server database connection
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_server.conf
+    regexp: "^#?\\s*{{ item.key }}="
+    line: "{{ item.key }}={{ item.value }}"
+  loop:
+    - { key: DBName, value: "{{ zabbix_server_db_name }}" }
+    - { key: DBUser, value: "{{ zabbix_server_db_user }}" }
+    - { key: DBPassword, value: "{{ zabbix_server_db_password }}" }
+  no_log: true
+  notify: Restart zabbix-server
+
+- name: Configure Nginx
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/nginx.conf
+    regex: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^#?\s*listen\s', line: '        listen          80;' }
+    - { regexp: '^#?\s*server_name\s', line: '        server_name     {{ zabbix_server_name }};' }
+  notify: Restart nginx
+
+- name: Remove nginx default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Restart nginx
+
+- name: Enable and start Zabbix services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - zabbix-server
+    - nginx
+    - php8.3-fpm
+
+- name: Configure Zabbix Frontend
+  ansible.builtin.template:
+    src: zabbix.conf.php.j2
+    dest: /etc/zabbix/web/zabbix.conf.php
+    owner: www-data
+    group: www-data
+    mode: "0600"
+    backup: true
+  no_log: true

@@ -1,0 +1,8 @@
+zabbix_agent_version: "8.0"
+zabbix_agent_os: "{{ ansible_facts['distribution'] | lower }}"
+zabbix_agent_os_version: "{{ ansible_facts['distribution_version'] if zabbix_agent_os == 'ubuntu' else ansible_facts['distribution_major_version'] }}"
+zabbix_agent_repo_url: "https://repo.zabbix.com/zabbix/{{ zabbix_agent_version }}/release/{{ zabbix_agent_os }}/pool/main/z/zabbix-release"
+zabbix_agent_server: zabbix.rafaelmellonh.com.br
+zabbix_agent_host_metadata: linux
+zabbix_agent_smart: false
+zabbix_agent_cpu_temperature: false
