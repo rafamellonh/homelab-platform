@@ -24,3 +24,10 @@
   roles:
     - role: zabbix_agent
       tags: zabbix_agent
+
+- name: Kubernetes client
+  hosts: mgmt-01
+  become: true
+  roles:
+    - role: kubectl
+      tags: kubectl
