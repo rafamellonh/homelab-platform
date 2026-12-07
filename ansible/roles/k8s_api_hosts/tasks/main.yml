@@ -1,0 +1,8 @@
+- name: Add Kubernetes API endpoint to hosts file
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: '\s{{ k8s_api_hosts_name | regex_escape }}$'
+    line: "{{ k8s_api_hosts_ip }} {{ k8s_api_hosts_name }}"
+  loop:
+    - /etc/hosts
+    - /etc/cloud/templates/hosts.debian.tmpl

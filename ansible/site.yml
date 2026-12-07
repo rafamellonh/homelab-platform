@@ -10,6 +10,8 @@
   become: true
   roles:
     - k8s_prereqs
+    - role: k8s_api_hosts
+      tags: k8s_api_hosts
 
 - name: Zabbix Server
   hosts: monitoring
@@ -33,3 +35,5 @@
       tags: kubectl
     - role: helm
       tags: helm
+    - role: k8s_api_hosts
+      tags: k8s_api_hosts
