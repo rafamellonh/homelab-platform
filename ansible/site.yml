@@ -31,3 +31,5 @@
   roles:
     - role: kubectl
       tags: kubectl
+    - role: helm
+      tags: helm

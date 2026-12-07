@@ -1,0 +1,17 @@
+- name: Install python-debian
+  ansible.builtin.apt:
+    name: python3-debian
+
+- name: Add Helm apt repository
+  ansible.builtin.deb822_repository:
+    name: helm
+    types: deb
+    uris: https://packages.buildkite.com/helm-linux/helm-debian/any/
+    suites: any
+    components: main
+    signed_by: https://packages.buildkite.com/helm-linux/helm-debian/gpgkey
+
+- name: Install Helm
+  ansible.builtin.apt:
+    name: helm
+    update_cache: true
